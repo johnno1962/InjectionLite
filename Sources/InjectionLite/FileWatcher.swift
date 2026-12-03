@@ -111,15 +111,19 @@ public class FileWatcher: NSObject {
         initStream(eventsStart)
     }
 
-    func filesChanged(changes: NSArray) {
+    func filesChanged(changes: NSArray, isFirstBatch: Bool = false) {
         #if !INJECTION_III_APP
         let eventId = FSEventStreamGetLatestEventId(fileEvents)
-        if eventId != kFSEventStreamEventIdSinceNow &&
+        if !isFirstBatch && eventId != kFSEventStreamEventIdSinceNow &&
             eventsStart == kFSEventStreamEventIdSinceNow {
             eventsStart = eventId
             FSEventStreamStop(fileEvents)
             initStream(max(0, eventsStart-eventsToBackdate))
-            return
+            // The backdated stream skips sources up to eventsStart, which
+            // includes the change that got us here, so the first save after
+            // launch was never injected. Handle this batch now: the stream
+            // started at "since now", so everything in it is a new change.
+            return filesChanged(changes: changes, isFirstBatch: true)
         }
         #endif
 
@@ -152,7 +156,7 @@ public class FileWatcher: NSObject {
                     Self.derivedLog = path
                 }
             }
-            if eventId <= eventsStart { continue }
+            if !isFirstBatch && eventId <= eventsStart { continue }
             #endif
 
             if Self.INJECTABLE_PATTERN.firstMatch(in: path, range:
