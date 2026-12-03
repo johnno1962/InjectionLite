@@ -152,7 +152,7 @@ public class FileWatcher: NSObject {
                     Self.derivedLog = path
                 }
             }
-            if eventId <= eventsStart { continue }
+            if eventId < eventsStart { continue }
             #endif
 
             if Self.INJECTABLE_PATTERN.firstMatch(in: path, range:
